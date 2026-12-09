@@ -84,7 +84,7 @@ html,body{overflow-x:hidden}.header{box-sizing:border-box;max-width:100%}
 <h4>Pagamentos</h4><p>A assinatura da versão paga é cobrada pelo Google Play. O app não recebe nem guarda os dados do seu cartão ou da sua conta de pagamento.</p><h4>5. Segurança</h4><p>Você pode proteger o app com PIN, criptografar seus backups com senha e usar o modo privacidade. Guarde seu PIN e a senha do backup: não há recuperação.</p>
 <h4>6. Seus direitos</h4><p>Você pode, a qualquer momento: ver seus dados no app, corrigi-los, apagar o rosto cadastrado (tela Início, cartão do plano) e apagar todos os dados em Segurança e privacidade › Apagar meus dados. Para revogar o consentimento do ponto facial, apague o rosto cadastrado.</p>
 <h4>7. Menores de idade</h4><p>O app não é destinado a menores de 18 anos.</p>
-<h4>8. Contato</h4><p>Dúvidas sobre privacidade: <span id="emailPrivacidade">[SEU E-MAIL DE CONTATO]</span>.</p>
+<h4>8. Contato</h4><p>Dúvidas sobre privacidade: <span id="emailPrivacidade">servilha25@gmail.com</span>.</p>
 <p class="note">Última atualização: dezembro de 2026.</p></section></section>
 <!-- RESCISÃO -->
 <section id="rescisao" class="screen"><div class="screen-title"><div class="section-title">🧮 Simulador de rescisão</div><button class="gray" onclick="irPara('home')">← Início</button></div>
@@ -309,7 +309,7 @@ function atualizarTudo(){atualizarCards();atualizarResumo();atualizarFinanceiro(
 ['entrada','almoco','retorno','saida','data','qtd','tipo','percentual','horasAtestado','obs'].forEach(id=>{[ 'input','change'].forEach(ev=>$(id).addEventListener(ev,()=>{if(pendente&&id!=='data'){pendente={...pendente,...dadosDoFormulario()};salvarPendente()}atualizarCampos();atualizarPrevia()}))});
 $('mes').addEventListener('change',atualizarResumo);$('mesFinanceiro').addEventListener('change',atualizarFinanceiro);$('mesCalendario').addEventListener('change',renderCalendario);$('mesExport').addEventListener('change',atualizarTextoPeriodoExport);$('salario').addEventListener('input',()=>{financeiro.salario=$('salario').value;atualizarFinanceiro()});$('divisor').addEventListener('input',()=>{financeiro.divisor=Number($('divisor').value)||220;atualizarFinanceiro()});$('feriadosDSR').addEventListener('input',()=>{financeiro.feriados=Number($('feriadosDSR').value)||0;atualizarFinanceiro()});
 function iniciar(){const ref=referenciaDaData(hojeISO()),mes=mesAtual();$('data').value=hojeISO();['mes','mesFinanceiro','mesCalendario','mesExport'].forEach(id=>$(id).value=ref);atualizarTextoPeriodoExport();carregarFinanceiro();atualizarNome();const foto=localStorage.getItem(CHAVE_FOTO);if(foto)mostrarFoto(foto);if(localStorage.getItem('meuPontoTema')==='dark')document.body.classList.add('dark');atualizarCampos();if(pendente)carregarObjetoFormulario(pendente);atualizarTudo()}
-const BUILD={teste:false,email:'[SEU E-MAIL DE CONTATO]'}; // teste:true mostra o botão de ativação de teste; na versão de publicação use false
+const BUILD={teste:false,email:'servilha25@gmail.com'}; // teste:true mostra o botão de ativação de teste; na versão de publicação use false
 /* ===== v2: ponto rápido, abas, plano pago e ponto facial ===== */
 const CHAVE_PLANO='meuPontoPlano',CHAVE_FACE='meuPontoFace';
 const FACE_JS='https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.12/dist/face-api.js',FACE_MODELOS='https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.12/model/';
