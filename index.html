@@ -314,7 +314,7 @@ const BUILD={teste:true,email:'servilha25@gmail.com'}; // teste:true mostra o bo
 const CHAVE_PLANO='meuPontoPlano',CHAVE_FACE='meuPontoFace';
 const FACE_JS='https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.12/dist/face-api.js',FACE_MODELOS='https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.12/model/';
 const CHAVE_DIA='meuPontoDiaInicio';let diaInicio=(v=>v>=1&&v<=28?v:21)(Number(localStorage.getItem(CHAVE_DIA)));
-const LIMIAR_FACE=0.5; // menor = mais rígido
+const LIMIAR_FACE=0.55; // menor = mais rígido
 const esperar=ms=>new Promise(r=>setTimeout(r,ms));
 function ehPremium(){if(BUILD.teste)return localStorage.getItem(CHAVE_PLANO)==='premium';try{return !!(window.MeuPontoBilling&&window.MeuPontoBilling.ativo())}catch(e){return false}}
 function assinarPremium(){try{if(window.MeuPontoBilling&&window.MeuPontoBilling.assinar){window.MeuPontoBilling.assinar();return}}catch(e){}toast('A assinatura estará disponível em breve.')}
@@ -381,7 +381,7 @@ function pararCamera(){if(camStream){camStream.getTracks().forEach(t=>t.stop());
 function carregarFace(){
  if(faceCarregando)return faceCarregando;
  faceCarregando=new Promise((ok,err)=>{if(window.faceapi)return ok();const s=document.createElement('script');s.src=FACE_JS;s.onload=ok;s.onerror=()=>err(new Error('offline'));document.head.appendChild(s)})
-  .then(()=>Promise.all([faceapi.nets.tinyFaceDetector.loadFromUri(FACE_MODELOS),faceapi.nets.faceLandmark68TinyNet.loadFromUri(FACE_MODELOS),faceapi.nets.faceRecognitionNet.loadFromUri(FACE_MODELOS)]))
+  .then(()=>Promise.all([faceapi.nets.tinyFaceDetector.loadFromUri(FACE_MODELOS),faceapi.nets.faceLandmark68Net.loadFromUri(FACE_MODELOS),faceapi.nets.faceRecognitionNet.loadFromUri(FACE_MODELOS)]))
   .catch(e=>{faceCarregando=null;throw e});
  return faceCarregando;
 }
@@ -397,15 +397,15 @@ async function capturarRosto(titulo,dica,exigirPiscada){
   if(cancelado){pararCamera();return null}
   const v=$('cam');v.srcObject=camStream;await v.play();
   const msg=t=>{const m=$('camMsg');if(m)m.textContent=t};msg(dica);
-  const opt=new faceapi.TinyFaceDetectorOptions({inputSize:320,scoreThreshold:0.5});
-  const limite=Date.now()+(exigirPiscada?18000:14000);let aberto=false,fechou=false;
+  const opt=new faceapi.TinyFaceDetectorOptions({inputSize:416,scoreThreshold:0.4});
+  const limite=Date.now()+(exigirPiscada?30000:20000);let fechou=false,base=0;const leituras=[];
   while(!cancelado&&Date.now()<limite){
-   const det=await faceapi.detectSingleFace(v,opt).withFaceLandmarks(true).withFaceDescriptor();
+   const det=await faceapi.detectSingleFace(v,opt).withFaceLandmarks().withFaceDescriptor();
    if(det){
     if(!exigirPiscada)return fim(det.descriptor);
-    const ear=razaoOlhos(det.landmarks);
-    if(ear>0.26)aberto=true;if(aberto&&ear<0.21)fechou=true;
-    if(aberto&&fechou&&ear>0.26)return fim(det.descriptor);
+    const ear=razaoOlhos(det.landmarks);base=Math.max(base,ear);
+    if(!fechou){if(base>0.18&&ear<base*0.8){fechou=true;msg('Ótimo! Agora olhe para a câmera.')}}
+    else if(ear>base*0.85){leituras.push(det.descriptor);if(leituras.length>=3)return fim(leituras)}
    }else msg('Não estou vendo seu rosto. Centralize-o na câmera.');
    await esperar(90);
   }
@@ -432,9 +432,9 @@ async function verificarRosto(){
  const reg=ler(CHAVE_FACE,null);
  if(!reg||!reg.d||!reg.d.length){toast('Cadastre seu rosto primeiro.');irPara('home');return false}
  const d=await capturarRosto('Confirmar identidade','Olhe para a câmera e pisque uma vez.',true);if(!d)return false;
- const dist=Math.min(...reg.d.map(x=>distanciaFace(x,d)));
+ const dist=Math.min(...d.flatMap(l=>reg.d.map(x=>distanciaFace(x,l))));
  if(dist<=LIMIAR_FACE)return true;
- registrarAuditoria('Ponto facial','Tentativa recusada (rosto não reconhecido)');toast('Rosto não reconhecido. Tente de novo ou use o ponto manual.');return false;
+ registrarAuditoria('Ponto facial','Tentativa recusada (rosto não reconhecido)');toast('Rosto não reconhecido (diferença '+dist.toFixed(2)+', limite '+LIMIAR_FACE+'). Tente de novo ou refaça o cadastro.');return false;
 }
 async function baterFacial(){
  if(!ehPremium()){abrirPremium();return}
