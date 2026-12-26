@@ -1,4 +1,7 @@
-const C='meuponto-v1',A=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png'];
-self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(A)).then(()=>self.skipWaiting()))});
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
-self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;e.respondWith(fetch(e.request).then(r=>{if(r.ok&&new URL(e.request.url).origin===location.origin){const c=r.clone();caches.open(C).then(x=>x.put(e.request,c))}return r}).catch(()=>caches.match(e.request).then(m=>m||caches.match('index.html'))))});
+/* Meu Ponto: usa sempre a versão nova quando há internet; sem internet, usa a cópia guardada */
+const CACHE='meu-ponto-v2';
+const ARQUIVOS=['./','index.html','manifest.webmanifest','privacidade.html','icon-192.png','icon-512.png','maskable-512.png'];
+self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>Promise.allSettled(ARQUIVOS.map(a=>c.add(new Request(a,{cache:'reload'}))))))});
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('meu')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
+self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET'||new URL(r.url).origin!==location.origin)return;
+e.respondWith(fetch(r,{cache:'no-cache'}).then(res=>{if(res.ok){const copia=res.clone();e.waitUntil(caches.open(CACHE).then(c=>c.put(r,copia)))}return res}).catch(async()=>await caches.match(r,{ignoreSearch:true})||(r.mode==='navigate'?await caches.match('index.html'):Response.error())))});
