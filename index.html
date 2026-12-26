@@ -56,7 +56,7 @@ html,body{overflow-x:hidden}.header{box-sizing:border-box;max-width:none;width:c
  <div class="cards"><div class="stat"><div class="stat-icon">⏱️</div><div class="stat-label">Horas trabalhadas</div><div class="stat-value" id="sTrabalhado">0h 00min</div></div><div class="stat green"><div class="stat-icon">📈</div><div class="stat-label">Extra 50%</div><div class="stat-value" id="s50">0h 00min</div></div><div class="stat yellow"><div class="stat-icon">⭐</div><div class="stat-label">Extra 60%</div><div class="stat-value" id="s60">0h 00min</div></div><div class="stat orange"><div class="stat-icon">📅</div><div class="stat-label">Extra 100%</div><div class="stat-value" id="s100">0h 00min</div></div><div class="stat red"><div class="stat-icon">📉</div><div class="stat-label">Horas negativas</div><div class="stat-value" id="sNeg">0h 00min</div></div><div class="stat"><div class="stat-icon">🏖️</div><div class="stat-label">Trabalho na folga</div><div class="stat-value" id="sFolga">0h 00min</div></div></div>
  <section class="card" id="cardPlano"><div class="section-title">⭐ Plano e ponto facial</div><div id="planoInfo" class="note"></div><div id="facialAcoes" class="menu-grid"></div></section>
  <section class="card"><div class="section-title">📱 Outras funções</div><div class="menu-grid"><button onclick="irPara('rescisao')">🧮 Simulador de rescisão</button><button onclick="irPara('financeiro')">💰 Configuração financeira</button><button onclick="irPara('seguranca')">🔒 Segurança e privacidade</button><button onclick="irPara('simulador')">💵 Simulador e fechamento</button><button onclick="irPara('calendario')">📆 Calendário do período</button><button onclick="irPara('exportar')">📄 Baixar espelho do mês</button><button class="yellow wide" onclick="baixarEspelhoAtual()">📥 BAIXAR ESPELHO DO PERÍODO ATUAL (PDF)</button></div></section>
- <div class="footer">Meu Ponto • Controle pessoal de jornada</div><div class="footer">Versão 1.4</div>
+ <div class="footer">Meu Ponto • Controle pessoal de jornada</div><div class="footer">Versão 1.5</div>
 </section>
 <!-- REGISTRO -->
 <section id="registro" class="screen"><div class="screen-title"><div class="section-title">🕒 Registrar ponto</div><button class="gray" onclick="irPara('home')">← Início</button></div><section class="card"><label>Data do registro</label><input type="date" id="data"><div class="small-muted">Hoje já fica selecionado automaticamente. Você pode escolher outra data se precisar.</div><label>Tipo de dia</label><select id="tipo"><option value="normal">Dia normal</option><option value="feriado">Feriado trabalhado</option><option value="folga">Trabalho na folga</option><option value="atestado">Atestado integral</option><option value="atestadoParcial">Atestado parcial</option><option value="declaracao">Declaração de comparecimento</option><option value="falta">Falta</option><option value="abono">Abono integral</option></select><label>Quantidade de batidas</label><select id="qtd"><option value="2">2 batidas — entrada e saída</option><option value="4" selected>4 batidas — com almoço</option></select>
@@ -804,6 +804,36 @@ const html=[...Array(7)].map((_,i)=>{const x=new Date(ag.getFullYear(),ag.getMon
 const at=document.querySelector('.screen.active');barra.querySelectorAll('button').forEach(b=>b.classList.toggle('on',!!at&&b.dataset.t===at.id))}
 $('acao').onclick=()=>{$('btnProximo').click();painel()};
 atualizarHero();painel();setInterval(painel,1000)})();
+</script>
+
+<style>#auto{margin-top:12px;font-size:13px}#auto label{display:flex;gap:8px;align-items:center;justify-content:center}#auto input{width:auto;margin:0}#auto video{width:150px;height:150px;object-fit:cover;border-radius:50%;margin:10px auto 4px;display:block;transform:scaleX(-1);border:3px solid #35D6FF}#auto .oculto{display:none}</style>
+<script>
+(()=>{const CH='meuPontoAutoFace',ESPERA=10*60000,d=document.createElement('div');d.id='auto';
+d.innerHTML='<label><input type="checkbox" id="autoOn"> Câmera automática ao chegar perto</label><video class="oculto" autoplay playsinline muted></video><div class="note" id="autoMsg"></div>';
+$('acao').after(d);const chk=$('autoOn'),v=d.querySelector('video'),msg=t=>{if($('autoMsg').textContent!==t)$('autoMsg').textContent=t};
+let fluxo=null,ocupado=false,pausaAte=0,inicio=0,perto=0;chk.checked=localStorage.getItem(CH)==='1';
+function parar(){if(fluxo){fluxo.getTracks().forEach(t=>t.stop());fluxo=null}v.srcObject=null;v.classList.add('oculto');perto=0}
+function recente(){const u=+localStorage.getItem(CH+'Hora')||0;if(Date.now()-u<ESPERA)return true;const p=pendente;if(!p||p.data!==hojeISO())return false;const ag=new Date(),m=ag.getHours()*60+ag.getMinutes();return ['entrada','almoco','retorno'].some(c=>{if(!p[c])return false;const [h,mi]=p[c].split(':').map(Number);return (m-h*60-mi+1440)%1440<10})}
+function motivo(){if(!chk.checked)return '';if(!ehPremium())return 'Disponível na versão paga.';if(!ler(CHAVE_FACE,null))return 'Cadastre seu rosto para usar.';
+if(document.hidden||!$('home').classList.contains('active')||$('modal').classList.contains('show')||document.body.classList.contains('locked'))return ' ';
+if((!pendente&&registros.some(r=>r.data===hojeISO()))||!proximaBatida())return 'Jornada de hoje concluída.';if(recente())return 'Aguarde alguns minutos para a próxima batida.';if(Date.now()<pausaAte)return 'Câmera em pausa. Volta em instantes.';return null}
+function confirmar(c){let n=5,t;const fechar=()=>{clearInterval(t);fecharModal()};
+const texto=()=>'<p style="text-align:center">Rosto reconhecido. Registrando <b>'+nomeBatida(c)+'</b> em <b id="autoN">'+n+'</b> s.</p>';
+abrirModal('✓ '+(localStorage.getItem(CHAVE_NOME)||''),texto(),[{t:'Cancelar',f:()=>{fechar();pausaAte=Date.now()+120000}}]);
+t=setInterval(()=>{if(!$('modal').classList.contains('show')||document.hidden){clearInterval(t);fecharModal();return}if(--n>0){$('autoN').textContent=n;return}fechar();if(proximaBatida()!==c)return;localStorage.setItem(CH+'Hora',Date.now());registrarAuditoria('Ponto facial',nomeBatida(c)+' confirmada pela câmera automática');baterRapido()},1000)}
+async function ciclo(){if(ocupado)return;const m=motivo();if(m!==null){parar();msg(m.trim());return}ocupado=true;
+try{if(!fluxo){msg('Abrindo a câmera…');await carregarFace();fluxo=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640}},audio:false});if(motivo()!==null){parar();return}v.srcObject=fluxo;v.classList.remove('oculto');await v.play();inicio=Date.now()}
+msg('Chegue perto para bater o ponto.');
+const opt=new faceapi.TinyFaceDetectorOptions({inputSize:416,scoreThreshold:0.4}),r=await faceapi.detectSingleFace(v,opt);
+const lado=Math.min(v.videoWidth,v.videoHeight)||1;perto=r&&r.box.width/lado>0.4?perto+1:0;
+if(perto>=2){msg('Reconhecendo… fique parado.');const det=await faceapi.detectSingleFace(v,opt).withFaceLandmarks().withFaceDescriptor();
+if(det&&motivo()===null){const reg=ler(CHAVE_FACE,null),dist=Math.min(...reg.d.map(x=>distanciaFace(x,det.descriptor)));if(dist<=LIMIAR_FACE){inicio=0;parar();confirmar(proximaBatida())}else{msg('Rosto não reconhecido.');perto=0;await esperar(1500)}}}
+else if(Date.now()-inicio>60000){pausaAte=Date.now()+120000;parar()}}
+catch(e){chk.checked=false;localStorage.removeItem(CH);parar();msg(e&&e.name==='NotAllowedError'?'Permita o uso da câmera e marque de novo.':'Não foi possível abrir a câmera. Confira a internet e marque de novo.')}
+finally{ocupado=false}}
+chk.onchange=()=>{localStorage.setItem(CH,chk.checked?'1':'0');pausaAte=0;ciclo()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)parar();else pausaAte=0});
+setInterval(ciclo,600)})();
 </script>
 <script>document.documentElement.classList.add('pronto')</script>
 </body>
