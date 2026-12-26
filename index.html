@@ -56,7 +56,7 @@ html,body{overflow-x:hidden}.header{box-sizing:border-box;max-width:none;width:c
  <div class="cards"><div class="stat"><div class="stat-icon">⏱️</div><div class="stat-label">Horas trabalhadas</div><div class="stat-value" id="sTrabalhado">0h 00min</div></div><div class="stat green"><div class="stat-icon">📈</div><div class="stat-label">Extra 50%</div><div class="stat-value" id="s50">0h 00min</div></div><div class="stat yellow"><div class="stat-icon">⭐</div><div class="stat-label">Extra 60%</div><div class="stat-value" id="s60">0h 00min</div></div><div class="stat orange"><div class="stat-icon">📅</div><div class="stat-label">Extra 100%</div><div class="stat-value" id="s100">0h 00min</div></div><div class="stat red"><div class="stat-icon">📉</div><div class="stat-label">Horas negativas</div><div class="stat-value" id="sNeg">0h 00min</div></div><div class="stat"><div class="stat-icon">🏖️</div><div class="stat-label">Trabalho na folga</div><div class="stat-value" id="sFolga">0h 00min</div></div></div>
  <section class="card" id="cardPlano"><div class="section-title">⭐ Plano e ponto facial</div><div id="planoInfo" class="note"></div><div id="facialAcoes" class="menu-grid"></div></section>
  <section class="card"><div class="section-title">📱 Outras funções</div><div class="menu-grid"><button onclick="irPara('rescisao')">🧮 Simulador de rescisão</button><button onclick="irPara('financeiro')">💰 Configuração financeira</button><button onclick="irPara('seguranca')">🔒 Segurança e privacidade</button><button onclick="irPara('simulador')">💵 Simulador e fechamento</button><button onclick="irPara('calendario')">📆 Calendário do período</button><button onclick="irPara('exportar')">📄 Baixar espelho do mês</button><button class="yellow wide" onclick="baixarEspelhoAtual()">📥 BAIXAR ESPELHO DO PERÍODO ATUAL (PDF)</button></div></section>
- <div class="footer">Meu Ponto • Controle pessoal de jornada</div>
+ <div class="footer">Meu Ponto • Controle pessoal de jornada</div><div class="footer">Versão 1.4</div>
 </section>
 <!-- REGISTRO -->
 <section id="registro" class="screen"><div class="screen-title"><div class="section-title">🕒 Registrar ponto</div><button class="gray" onclick="irPara('home')">← Início</button></div><section class="card"><label>Data do registro</label><input type="date" id="data"><div class="small-muted">Hoje já fica selecionado automaticamente. Você pode escolher outra data se precisar.</div><label>Tipo de dia</label><select id="tipo"><option value="normal">Dia normal</option><option value="feriado">Feriado trabalhado</option><option value="folga">Trabalho na folga</option><option value="atestado">Atestado integral</option><option value="atestadoParcial">Atestado parcial</option><option value="declaracao">Declaração de comparecimento</option><option value="falta">Falta</option><option value="abono">Abono integral</option></select><label>Quantidade de batidas</label><select id="qtd"><option value="2">2 batidas — entrada e saída</option><option value="4" selected>4 batidas — com almoço</option></select>
@@ -361,7 +361,7 @@ function abrirPremium(){
  const L=(t,g,p)=>'<tr><td style="padding:7px 4px;border-bottom:1px solid var(--line)">'+t+'</td><td style="text-align:center;border-bottom:1px solid var(--line)">'+g+'</td><td style="text-align:center;border-bottom:1px solid var(--line)">'+p+'</td></tr>';
  const tab='<table style="width:100%;border-collapse:collapse;font-size:13px"><tr><th></th><th style="padding:4px">Grátis</th><th style="padding:4px">Paga ⭐</th></tr>'
   +L('Registro de ponto rápido e manual','✅','✅')+L('Horas extras, banco de horas e calendário','✅','✅')+L('Simulador financeiro e fechamento','✅','✅')+L('Espelho em PDF/Excel e backup','✅','✅')+L('Simulador de rescisão (sem justa causa, pedido de demissão e justa causa)','✅','✅')+L('<b>Rescisão por acordo (80/20)</b>','🔒','✅')+L('<b>Estimativa de INSS e imposto de renda</b> na rescisão, com valor líquido','🔒','✅')
-  +L('<b>Ponto por reconhecimento facial</b><br><span class="note">Cadastre o rosto uma vez e confirme cada batida olhando para a câmera, com prova de que é uma pessoa real (piscada).</span>','🔒','✅')
+  +L('<b>Ponto por reconhecimento facial</b><br><span class="note">Cadastre o rosto uma vez e confirme cada batida olhando para a câmera.</span>','🔒','✅')
   +L('<b>Sem anúncios</b><br><span class="note">Em breve.</span>','—','✅')+'</table><p class="note">Os dados do rosto ficam somente neste aparelho.</p>';
  const bt=ehPremium()?[{t:'Fechar',f:fecharModal}]:!BUILD.teste?[{t:'Assinar a versão paga',cls:'green',f:assinarPremium},{t:'Agora não',f:fecharModal}]:[{t:'Ativar versão paga (modo teste)',cls:'green',f:()=>{localStorage.setItem(CHAVE_PLANO,'premium');fecharModal();renderPlano();atualizarHero();toast('⭐ Versão paga ativada')}},{t:'Agora não',f:fecharModal}];
  abrirModal('⭐ O que a versão paga oferece',tab,bt);
@@ -387,51 +387,56 @@ function carregarFace(){
 }
 function razaoOlhos(l){const d=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),f=p=>(d(p[1],p[5])+d(p[2],p[4]))/(2*d(p[0],p[3]));return (f(l.getLeftEye())+f(l.getRightEye()))/2}
 function distanciaFace(a,b){let s=0;for(let i=0;i<a.length;i++)s+=(a[i]-b[i])**2;return Math.sqrt(s)}
-async function capturarRosto(titulo,dica,exigirPiscada){
- let cancelado=false;pausaLock=true;
- const fim=(v)=>{pausaLock=false;pararCamera();$('modal').classList.remove('show');return v};
- abrirModal(titulo,'<video id="cam" autoplay playsinline muted></video><p class="note" id="camMsg">Carregando reconhecimento facial… (na primeira vez precisa de internet)</p>',[{t:'Cancelar',f:()=>{cancelado=true;fim(null)}}]);
+async function capturarRosto(titulo,dica,manual){
+ let cancelado=false,pedido=!manual;pausaLock=true;
+ const fim=v=>{pausaLock=false;pararCamera();$('modal').classList.remove('show');return v};
+ const botoes=[{t:'Cancelar',f:()=>{cancelado=true;fim(null)}}];
+ if(manual)botoes.unshift({t:'📸 Capturar',cls:'green',f:()=>{pedido=true}});
+ abrirModal(titulo,'<video id="cam" autoplay playsinline muted></video><p class="note" id="camMsg">Carregando reconhecimento facial… (na primeira vez precisa de internet)</p>',botoes);
+ const msg=t=>{const m=$('camMsg');if(m)m.textContent=t};
  try{
   await carregarFace();if(cancelado)return null;
   camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640}},audio:false});
   if(cancelado){pararCamera();return null}
-  const v=$('cam');v.srcObject=camStream;await v.play();
-  const msg=t=>{const m=$('camMsg');if(m)m.textContent=t};msg(dica);
+  const v=$('cam');v.srcObject=camStream;await v.play();msg(dica);
   const opt=new faceapi.TinyFaceDetectorOptions({inputSize:416,scoreThreshold:0.4});
-  const limite=Date.now()+(exigirPiscada?30000:20000);let fechou=false,base=0;const leituras=[];
+  while(!cancelado&&!pedido)await esperar(150);
+  if(manual)for(let n=3;n>0&&!cancelado;n--){msg('Fique parado… '+n);await esperar(1000)}
+  const leituras=[],limite=Date.now()+30000;
   while(!cancelado&&Date.now()<limite){
    const det=await faceapi.detectSingleFace(v,opt).withFaceLandmarks().withFaceDescriptor();
-   if(det){
-    if(!exigirPiscada)return fim(det.descriptor);
-    const ear=razaoOlhos(det.landmarks);base=Math.max(base,ear);
-    if(!fechou){if(base>0.18&&ear<base*0.8){fechou=true;msg('Ótimo! Agora olhe para a câmera.')}}
-    else if(ear>base*0.85){leituras.push(det.descriptor);if(leituras.length>=3)return fim(leituras)}
-   }else msg('Não estou vendo seu rosto. Centralize-o na câmera.');
-   await esperar(90);
+   if(det){leituras.push(det.descriptor);msg('Lendo seu rosto… '+leituras.length+' de 3. Não se mexa.');if(leituras.length>=3)return fim(leituras)}
+   else msg('Não estou vendo seu rosto. Centralize-o, com luz de frente.');
+   await esperar(350);
   }
-  if(!cancelado){toast(exigirPiscada?'Não detectei a piscada. Tente novamente.':'Não consegui ver seu rosto. Tente novamente.');}
+  if(!cancelado)toast('Não consegui ver seu rosto. Tente em um lugar mais claro.');
   return fim(null);
  }catch(e){
   console.error(e);
-  toast(e&&e.name==='NotAllowedError'?'Permita o uso da câmera para continuar.':(e&&e.message==='offline'?'Sem internet para carregar o reconhecimento facial.':'Não foi possível usar a câmera/reconhecimento.'));
+  toast(e&&e.name==='NotAllowedError'?'Permita o uso da câmera para continuar.':(e&&e.message==='offline'?'Sem internet para carregar o reconhecimento facial.':'Erro na câmera: '+((e&&e.message)||e)));
   return fim(null);
  }
 }
+function temNome(){if((localStorage.getItem(CHAVE_NOME)||'').trim())return true;fecharModal();toast('Antes, digite seu nome no Perfil e toque em Salvar perfil.');irPara('home');setTimeout(()=>{$('nome').scrollIntoView({block:'center'});$('nome').focus()},400);return false}
 function cadastrarRosto(){
  if(!ehPremium()){abrirPremium();return}
+ if(!temNome())return;
  abrirModal('Consentimento (LGPD)','<p>Seu rosto é um <b>dado biométrico sensível</b>. O app vai guardar apenas uma representação numérica do rosto (não a foto), somente neste aparelho, para confirmar suas batidas de ponto. Você pode apagar esses dados quando quiser.</p><label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="aceiteFace" style="width:auto;margin-top:3px"> Concordo com o uso do meu rosto para este fim.</label>',[{t:'Continuar',cls:'green',f:()=>{if(!$('aceiteFace').checked){toast('Marque o consentimento para continuar');return}fecharModal();fazerCadastro()}},{t:'Cancelar',f:fecharModal}]);
 }
 async function fazerCadastro(){
- const dicas=['Olhe de frente para a câmera.','Vire o rosto levemente para a esquerda.','Vire o rosto levemente para a direita.'],lista=[];
- for(let i=0;i<3;i++){const d=await capturarRosto('Cadastro do rosto ('+(i+1)+'/3)',dicas[i],false);if(!d)return;lista.push(Array.from(d));await esperar(500)}
+ const dicas=['Olhe de frente e toque em Capturar.','De frente, um pouco mais perto. Toque em Capturar.','De frente, com o queixo levemente abaixado. Toque em Capturar.'],lista=[];
+ for(let i=0;i<3;i++){const d=await capturarRosto('Foto '+(i+1)+' de 3 — '+localStorage.getItem(CHAVE_NOME),dicas[i],true);if(!d)return;
+  if(lista.length&&Math.min(...d.flatMap(l=>lista.map(x=>distanciaFace(x,l))))>LIMIAR_FACE){toast('Essa foto ficou muito diferente. Repita com mais luz.');i--;await esperar(1500);continue}
+  d.forEach(l=>lista.push(Array.from(l)));toast('✓ Foto '+(i+1)+' de 3 guardada');await esperar(1200)}
  localStorage.setItem(CHAVE_FACE,JSON.stringify({data:new Date().toISOString(),d:lista}));
  registrarAuditoria('Cadastro facial','Rosto cadastrado neste aparelho');renderPlano();toast('✓ Rosto cadastrado com sucesso');
 }
 function apagarRosto(){if(!confirm('Apagar os dados do seu rosto deste aparelho?'))return;localStorage.removeItem(CHAVE_FACE);registrarAuditoria('Cadastro facial','Rosto apagado');renderPlano();toast('Dados do rosto apagados')}
 async function verificarRosto(){
  const reg=ler(CHAVE_FACE,null);
+ if(!temNome())return false;
  if(!reg||!reg.d||!reg.d.length){toast('Cadastre seu rosto primeiro.');irPara('home');return false}
- const d=await capturarRosto('Confirmar identidade','Olhe para a câmera e pisque uma vez.',true);if(!d)return false;
+ const d=await capturarRosto('Confirmar identidade','Olhe de frente para a câmera e fique parado.',false);if(!d)return false;
  const dist=Math.min(...d.flatMap(l=>reg.d.map(x=>distanciaFace(x,l))));
  if(dist<=LIMIAR_FACE)return true;
  registrarAuditoria('Ponto facial','Tentativa recusada (rosto não reconhecido)');toast('Rosto não reconhecido (diferença '+dist.toFixed(2)+', limite '+LIMIAR_FACE+'). Tente de novo ou refaça o cadastro.');return false;
